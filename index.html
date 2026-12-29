@@ -2427,24 +2427,27 @@ setInterval(sakla,1500); addEventListener('pagehide',sakla);
 </script>
 <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 <style>
-#tg-l,#tg-r{position:fixed;bottom:36px;z-index:65;padding:10px 12px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font:600 12px sans-serif}
-#tg-l{left:8px}#tg-r{left:112px}
+#tg-l,#tg-r{position:fixed;top:54px;z-index:65;padding:10px 12px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font:600 12px sans-serif}
+#tg-l{left:8px}#tg-r{right:8px}
+#insp-x{display:block;flex-shrink:0;margin:8px;padding:12px;border:0;border-radius:8px;background:#dc2626;color:#fff;font:700 14px sans-serif}
 body.sol-kapali #rail{display:none!important}
 body.sag-kapali #insp{display:none!important}
-@media(max-width:800px){
+@media(max-width:1024px),(pointer:coarse){
  body>header{overflow-x:auto;justify-content:flex-start}body>header>*{flex-shrink:0}
- #rail{overflow-y:auto;padding-bottom:90px}
- #insp{position:fixed!important;right:0;top:48px;bottom:26px;width:min(300px,85vw)!important;z-index:55;box-shadow:-4px 0 16px rgba(0,0,0,.3)}
+ #rail{overflow-y:auto;padding-top:50px;padding-bottom:60px}
+ #insp{position:fixed!important;right:0;top:96px;bottom:26px;width:min(300px,85vw)!important;z-index:55;box-shadow:-4px 0 16px rgba(0,0,0,.3)}
  main>div.absolute{display:none}
 }
 </style>
 <script>
 (()=>{
- const b=document.body, dar=innerWidth<=800, fit=()=>{ window.dispatchEvent(new Event('resize')); setTimeout(()=>{ try{ const r=document.getElementById('canvas-container').getBoundingClientRect(); camera.zoom=Math.max(.5,Math.min(1,r.width/r.height/1.1)); camera.updateProjectionMatrix(); }catch{} },100); };
+ const b=document.body, dar=innerWidth<=1024||matchMedia('(pointer:coarse)').matches, fit=()=>{ window.dispatchEvent(new Event('resize')); setTimeout(()=>{ try{ const r=document.getElementById('canvas-container').getBoundingClientRect(); camera.zoom=Math.max(.5,Math.min(1,r.width/r.height/1.1)); camera.updateProjectionMatrix(); }catch{} },100); };
  if(dar) b.classList.add('sol-kapali','sag-kapali');
  [['tg-l','sol-kapali','Araçlar'],['tg-r','sag-kapali','Ayarlar']].forEach(([id,cls,ad])=>{ const t=document.createElement('button'); t.id=id;
   const yaz=()=>t.textContent=(b.classList.contains(cls)?'☰ ':'✕ ')+ad;
   t.onclick=()=>{ b.classList.toggle(cls); yaz(); fit(); }; yaz(); b.appendChild(t); });
+ const insp=document.getElementById('insp'), x=document.createElement('button'); x.id='insp-x'; x.textContent='✕ Paneli kapat'; x.onclick=()=>document.getElementById('tg-r').click(); insp.prepend(x);
+ document.getElementById('rail').addEventListener('click',e=>{ if(!dar||!e.target.closest('button')) return; if(b.classList.contains('sag-kapali')) document.getElementById('tg-r').click(); document.getElementById('tg-l').click(); });
  addEventListener('orientationchange',()=>setTimeout(fit,300)); setTimeout(fit,500);
 })();
 </script>
