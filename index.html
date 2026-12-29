@@ -2412,7 +2412,7 @@ function openReport(){ const o=document.createElement('div'); o.id='rap'; const 
  document.body.appendChild(o); document.body.classList.add('rapor');
  o.querySelector('#rp').onclick=()=>print(); const kapat=()=>{o.remove();document.body.classList.remove('rapor');removeEventListener('keydown',esc);}, esc=e=>{if(e.key==='Escape')kapat();}; o.querySelector('#rx').onclick=kapat; addEventListener('keydown',esc);
  o.querySelector('#rd').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([`<!doctype html><meta charset="utf-8"><style>${CSS}</style><div id="rap">${body}</div>`],{type:'text/html'})); a.download='marangoz-foyu.html'; a.click(); }; }
-const bar=document.createElement('div'); bar.style.cssText='position:fixed;right:12px;bottom:12px;z-index:60;display:flex;gap:6px';
+const bar=document.createElement('div'); bar.style.cssText='position:fixed;right:8px;bottom:84px;z-index:50;display:flex;gap:6px';
 [['Köşe 1 kiler ekle',addPantry],['Marangoz çıktısı',openReport]].forEach(([t,f])=>{ const b=document.createElement('button'); b.textContent=t; b.className='px-3 py-2 rounded-md text-xs font-semibold bg-blue-600 text-white shadow'; b.onclick=f; bar.appendChild(b); });
 document.body.appendChild(bar);
 // ---- Otomatik kayıt ----
@@ -2426,5 +2426,27 @@ setInterval(sakla,1500); addEventListener('pagehide',sakla);
 })();
 </script>
 <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<style>
+#tg-l,#tg-r{position:fixed;bottom:36px;z-index:65;padding:10px 12px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font:600 12px sans-serif}
+#tg-l{left:8px}#tg-r{left:112px}
+body.sol-kapali #rail{display:none!important}
+body.sag-kapali #insp{display:none!important}
+@media(max-width:800px){
+ body>header{overflow-x:auto;justify-content:flex-start}body>header>*{flex-shrink:0}
+ #rail{overflow-y:auto;padding-bottom:90px}
+ #insp{position:fixed!important;right:0;top:48px;bottom:26px;width:min(300px,85vw)!important;z-index:55;box-shadow:-4px 0 16px rgba(0,0,0,.3)}
+ main>div.absolute{display:none}
+}
+</style>
+<script>
+(()=>{
+ const b=document.body, dar=innerWidth<=800, fit=()=>{ window.dispatchEvent(new Event('resize')); setTimeout(()=>{ try{ const r=document.getElementById('canvas-container').getBoundingClientRect(); camera.zoom=Math.max(.5,Math.min(1,r.width/r.height/1.1)); camera.updateProjectionMatrix(); }catch{} },100); };
+ if(dar) b.classList.add('sol-kapali','sag-kapali');
+ [['tg-l','sol-kapali','Araçlar'],['tg-r','sag-kapali','Ayarlar']].forEach(([id,cls,ad])=>{ const t=document.createElement('button'); t.id=id;
+  const yaz=()=>t.textContent=(b.classList.contains(cls)?'☰ ':'✕ ')+ad;
+  t.onclick=()=>{ b.classList.toggle(cls); yaz(); fit(); }; yaz(); b.appendChild(t); });
+ addEventListener('orientationchange',()=>setTimeout(fit,300)); setTimeout(fit,500);
+})();
+</script>
 </body>
 </html>
