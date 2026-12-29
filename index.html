@@ -2039,10 +2039,10 @@ const rail=el('nav',''); rail.id='rail'; row.prepend(rail); row.style.height='ca
 const status=el('footer',''); status.id='status'; row.after(status);
 // ---- Geçmiş (Geri / İleri) ----
 const SEL=['floor-type','counter-type','splash-type','handle-color','top-h'];
-const snapshot=()=>JSON.stringify({s:{cabinets:state.cabinets,openings:state.openings,wallW:state.wallW,wallH:state.wallH,floorD:state.floorD,duvarRenk:state.duvarRenk||{},duvarlar:state.duvarlar},v:SEL.map(i=>$(i).value)});
+const snapshot=()=>JSON.stringify({s:{cabinets:state.cabinets,openings:state.openings,wallW:state.wallW,wallH:state.wallH,floorD:state.floorD,duvarRenk:state.duvarRenk||{},duvarlar:state.duvarlar,kolonlar:state.kolonlar||[]},v:SEL.map(i=>$(i).value)});
 let hist=[snapshot()], at=0, timer;
 const record=()=>{ clearTimeout(timer); timer=setTimeout(()=>{ const s=snapshot(); if (s!==hist[at]) { hist=hist.slice(0,at+1).concat(s).slice(-60); at=hist.length-1; } },350); };
-function load(json) { const d=JSON.parse(json); state.duvarRenk={}; state.duvarlar=null; Object.assign(state,d.s,{selectedIdx:-1,selOp:null}); SEL.forEach((i,n)=>$(i).value=d.v[n]);
+function load(json) { const d=JSON.parse(json); state.duvarRenk={}; state.duvarlar=null; state.kolonlar=[]; Object.assign(state,d.s,{selectedIdx:-1,selOp:null}); SEL.forEach((i,n)=>$(i).value=d.v[n]);
   $('wall-width').value=state.wallW; $('wall-height').value=state.wallH; $('floor-depth').value=state.floorD; renderKitchen(); updateSelectionUI(); }
 window.__snap=snapshot; window.__load=load;
  const go=n=>{ if (n<0||n>=hist.length) return; clearTimeout(timer); at=n; load(hist[at]); clearTimeout(timer); };
@@ -2405,7 +2405,7 @@ function elevation(w){ const L=w==='back'?state.wallW:state.floorD, H=state.wall
 function report(){
  const rows=state.cabinets.map((c,i)=>`<tr><td>${i+1}</td><td><b>${MODULE_NAMES[c.type]}</b><br>${WALL[c.wall||'back']}, başlangıçtan ${c.x} cm, yerden ${c.y} cm</td><td>${c.w} × ${c.h} × ${c.d}</td><td>${DOOR_COLORS[c.colorIdx??0].name}, ${FINISH_LABELS[c.finish??'matte']}</td><td>${parts(c).join('<br>')}</td></tr>`).join('');
  return `<h1>Mutfak imalat föyü</h1><p>${new Date().toLocaleDateString('tr-TR')}. Oda: arka duvar ${state.wallW} cm, derinlik ${state.floorD} cm, yükseklik ${state.wallH} cm. Tüm ölçüler cm (G × Y × D).</p>`+
- ['back','left','right'].map(elevation).join('')+`<h3>Dolaplar ve parçalar</h3><table><tr><th>No</th><th>Dolap</th><th>G×Y×D</th><th>Renk</th><th>Parçalar</th></tr>${rows}</table><p>Parça ölçüleri ön hesaptır (18 mm levha). Kesimden önce marangoz yerinde ölçü almalı; ray, menteşe, kenar bandı ve su/elektrik paylarını kontrol etmelidir.</p>`; }
+ ['back','left','right'].map(elevation).join('')+`<h3>Dolaplar ve parçalar</h3>${(state.kolonlar||[]).map((k,i)=>`<p><b>Kolon ${i+1}:</b> genişlik ${k.w}, çıkıntı ${k.d}, boy ${k.h} cm; soldan ${k.x}, arka duvardan ${k.z} cm</p>`).join('')}<table><tr><th>No</th><th>Dolap</th><th>G×Y×D</th><th>Renk</th><th>Parçalar</th></tr>${rows}</table><p>Parça ölçüleri ön hesaptır (18 mm levha). Kesimden önce marangoz yerinde ölçü almalı; ray, menteşe, kenar bandı ve su/elektrik paylarını kontrol etmelidir.</p>`; }
 const CSS='#rap{position:fixed;inset:0;z-index:100;background:#fff;color:#000;overflow:auto;padding:16px;font:12px sans-serif}#rap .no{position:sticky;top:-16px;background:#fff;padding:10px 0;display:flex;gap:8px;flex-wrap:wrap}#rap .no button{padding:8px 14px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:600}#rap h1{font-size:20px}#rap h3{font-size:14px;margin:12px 0 4px}#rap svg{max-height:420px}#rap table{border-collapse:collapse;width:100%}#rap td,#rap th{border:1px solid #777;padding:3px;text-align:left;vertical-align:top}@media print{body.rapor>*:not(#rap){display:none!important}body.rapor,body.rapor html{height:auto;overflow:visible}#rap{position:static;overflow:visible}#rap .no{display:none}#rap tr{break-inside:avoid}}';
 document.head.insertAdjacentHTML('beforeend',`<style>${CSS}</style>`);
 function openReport(){ const o=document.createElement('div'); o.id='rap'; const body=report();
@@ -2443,9 +2443,9 @@ else { let old=null; try{ old=JSON.parse(localStorage.getItem('kolayMutfakProje'
  if(old){ const d=JSON.parse(__snap()); Object.assign(d.s,old); __load(JSON.stringify(d)); if(old.ad) adInput().value=old.ad; } else addPantry();
  db={active:'p'+Date.now(),list:{}}; db.list[db.active]={ad:adInput()?.value||'Mutfak 1'}; sakla(); }
 setInterval(sakla,1500); addEventListener('pagehide',sakla);
-function gec(id){ sakla(); db.active=id; if(yaz()){ kilit=true; location.reload(); } }
+function gec(id){ sakla(); db.active=id; if(yaz()){ kilit=true; try{ sessionStorage.setItem('duzenle','1'); }catch{} location.reload(); } }
 function yeni(kopya){ const ad=prompt('Projenin adı:',kopya?adInput().value+' (kopya)':'Yeni mutfak'); if(!ad) return; sakla();
- const d=JSON.parse(__snap()); if(!kopya) Object.assign(d.s,{cabinets:[],openings:[],wallW:360,floorD:320,wallH:260,duvarRenk:{},duvarlar:['back','left','right']});
+ const d=JSON.parse(__snap()); if(!kopya) Object.assign(d.s,{cabinets:[],openings:[],wallW:360,floorD:320,wallH:260,duvarRenk:{},kolonlar:[],duvarlar:['back','left','right']});
  const id='p'+Date.now(); db.list[id]={ad,data:JSON.stringify(d),t:Date.now()}; gec(id); }
 const pan=document.createElement('div'); pan.style.cssText='position:fixed;inset:0;z-index:95;background:#fff;color:#0f172a;overflow:auto;padding:12px;font:14px sans-serif;display:none';
 document.body.appendChild(pan);
@@ -2463,6 +2463,81 @@ function ciz(){ pan.replaceChildren(B('← Ana ekrana dön',()=>pan.style.displa
 bar.style.flexWrap='wrap'; bar.style.justifyContent='flex-end'; bar.style.left='8px'; bar.style.pointerEvents='none';
 bar.appendChild(Object.assign(B('Projeler ve duvarlar',()=>{ sakla(); ciz(); pan.style.display='block'; },'#16a34a'),{className:'text-xs'}));
 [...bar.children].forEach(b=>b.style.pointerEvents='auto');
+// ---- Kolon ----
+const kol=()=>state.kolonlar||[];
+const kr=renderKitchen; renderKitchen=function(){ kr(); const mat=new THREE.MeshStandardMaterial({color:'#d9d4ca',roughness:.9});
+ kol().forEach((k,i)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(k.w,k.h,k.d),mat); m.position.set(-state.wallW/2+k.x+k.w/2,k.h/2,k.z+k.d/2); m.userData.kolon=i; m.castShadow=m.receiveShadow=true; roomGroup.add(m); }); };
+const sinir=k=>{ k.x=Math.round(Math.min(Math.max(k.x,0),Math.max(0,state.wallW-k.w))); k.z=Math.round(Math.min(Math.max(k.z,0),Math.max(0,state.floorD-k.d)));
+ if(k.x<8)k.x=0; if(k.z<8)k.z=0; if(state.wallW-k.x-k.w<8)k.x=state.wallW-k.w; };
+const ray=new THREE.Raycaster(), zemin=new THREE.Plane(new THREE.Vector3(0,1,0),0); let tut=null;
+const isin=e=>{ const r=renderer.domElement.getBoundingClientRect(); ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},camera); };
+const nokta=()=>ray.ray.intersectPlane(zemin,new THREE.Vector3());
+addEventListener('pointerdown',e=>{ if(e.target!==renderer.domElement) return; isin(e);
+ const hit=ray.intersectObjects(roomGroup.children.filter(m=>m.userData.kolon!==undefined))[0]; if(!hit) return; zemin.constant=-Math.min(hit.point.y,camera.position.y*.6); const p=nokta(); if(!p) return;
+ const k=kol()[hit.object.userData.kolon]; tut={k,dx:p.x-k.x,dz:p.z-k.z}; controls.enabled=false; e.stopImmediatePropagation(); },true);
+addEventListener('pointermove',e=>{ if(!tut) return; isin(e); const p=nokta(); if(!p) return; tut.k.x=p.x-tut.dx; tut.k.z=p.z-tut.dz; sinir(tut.k); renderKitchen(); e.stopImmediatePropagation(); },true);
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>{ if(!tut) return; tut=null; controls.enabled=true; kolonPanel(); },true));
+const kp=document.createElement('div'); kp.id='kp'; document.body.appendChild(kp);
+function kolonPanel(){ kp.style.display='block'; kp.replaceChildren(B('✕ Kapat',()=>kp.style.display='none','#141619'),
+ B('+ Kolon ekle',()=>{ state.kolonlar=[...kol(),{x:Math.round(state.wallW/2),z:0,w:30,d:30,h:state.wallH}]; renderKitchen(); kolonPanel(); },'#C69255'),
+ Object.assign(document.createElement('div'),{textContent:'Kolonu fareyle veya parmakla sürükleyin. Ölçüler cm.'}));
+ kol().forEach((k,i)=>{ const row=satir('Kolon '+(i+1)+': ');
+  [['w','Genişlik'],['d','Çıkıntı'],['h','Boy'],['x','Soldan'],['z','Arkadan']].forEach(([a,t])=>{ const l=document.createElement('label'), n=document.createElement('input'); n.type='number'; n.value=k[a];
+   n.onchange=()=>{ const v=+n.value; if(!(v>=0)) return; k[a]=a==='w'||a==='d'?Math.max(5,v):a==='h'?Math.max(10,Math.min(v,state.wallH)):v; sinir(k); renderKitchen(); kolonPanel(); }; l.append(t,n); row.append(l); });
+  row.append(B('Sil',()=>{ state.kolonlar=kol().filter(x=>x!==k); renderKitchen(); kolonPanel(); },'#dc2626')); kp.append(row); }); }
+// ---- Ekran fotoğrafı (yalnız proje alanı) ----
+function foto(){ renderer.render(scene,camera); const a=document.createElement('a'); a.href=renderer.domElement.toDataURL('image/png'); a.download=(adInput().value||'mutfak')+'.png'; document.body.appendChild(a); a.click(); a.remove(); }
+function kucuk(){ try{ renderer.render(scene,camera); const c=document.createElement('canvas'), s=renderer.domElement; c.width=240; c.height=180;
+ const sw=Math.min(s.width,s.height*4/3), sh=sw*3/4; c.getContext('2d').drawImage(s,(s.width-sw)/2,(s.height-sh)/2,sw,sh,0,0,240,180); db.list[db.active].img=c.toDataURL('image/jpeg',.6); }catch{} }
+// ---- Ana ekran ve alt menü ----
+const el=(tag,cls,...x)=>{ const e=document.createElement(tag); e.className=cls; e.append(...x); return e; };
+const dugme=(cls,f,...x)=>{ const b=el('button',cls,...x); b.onclick=f; return b; };
+const IKON={'Projeler':'M3 11l9-8 9 8v10H3z','Katalog':'M4 4h6v16H4zM14 4h6v16h-6z','Duvarlar':'M3 5h18v14H3zM3 12h18M9 5v7M15 12v7','Kolon':'M7 3h10M7 21h10M9 3v18M15 3v18','Özet':'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5','Foto':'M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7'};
+const svg=n=>{ const s=el('span',''); s.innerHTML=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="${IKON[n]}"/></svg>`; return s; };
+const ev=el('div',''); ev.id='ev'; const oz=el('div',''); oz.id='oz'; document.body.append(ev,oz);
+const git=()=>{ ev.style.display=oz.style.display=pan.style.display=kp.style.display='none'; };
+function anaEkran(){ git(); kucuk(); sakla();
+ const logo=el('div','logo'); logo.innerHTML='<b><i>K</i>M</b><div>KOLAY MUTFAK<small>Akıllı Mutfak Planlayıcı</small></div>';
+ const kartlar=Object.entries(db.list).sort((a,b)=>b[1].t-a[1].t).map(([id,p])=>{ let s={}; try{ s=JSON.parse(p.data).s; }catch{}
+  const img=el('img',''); if(p.img) img.src=p.img; img.alt='';
+  return dugme('kart',()=>{ if(id===db.active) git(); else gec(id); },img,el('div','',el('b','',p.ad),el('small','',new Date(p.t).toLocaleDateString('tr-TR')),el('small','',`${s.wallW} × ${s.floorD} × ${s.wallH} cm`)),el('span','','›')); });
+ ev.replaceChildren(el('div','ic',logo,el('h2','','Projelerim'),el('div','selam',el('b','','Merhaba'),dugme('altin',()=>yeni(false),'+ Yeni Proje Başlat')),el('h3','','Son Çalışmalar'),...kartlar)); ev.style.display='block'; }
+function ozet(){ git();
+ const satirlar=[['Arka duvar uzunluğu',(state.wallW/100).toFixed(2)+' m'],['Modül sayısı',state.cabinets.length+' adet'],['Kolon sayısı',kol().length+' adet'],['Kapak rengi',[...new Set(state.cabinets.map(c=>DOOR_COLORS[c.colorIdx??0].name))].join(', ')||'-']];
+ const img=el('img','buyuk'); renderer.render(scene,camera); img.src=renderer.domElement.toDataURL('image/jpeg',.8); img.alt='Tasarım görünümü';
+ oz.replaceChildren(el('div','ic',dugme('geri',git,'‹ Proje Detayı - '+adInput().value),img,...satirlar.map(([a,b])=>el('div','sira',el('span','',a),el('b','',b))),
+  dugme('koyu',()=>document.querySelector('[title*="kaydet" i],[aria-label*="kaydet" i]').click(),'Tasarımı Kaydet'),dugme('acikd',()=>{ git(); openReport(); },'Teknik Rapor / Marangoz Çıktısı Al'))); oz.style.display='block'; }
+function katalog(){ git(); document.querySelectorAll('#rail button')[4].click(); document.body.classList.remove('sag-kapali'); document.body.classList.add('sol-kapali'); window.dispatchEvent(new Event('resize')); }
+const nav=el('nav',''); nav.id='nav';
+[['Projeler',anaEkran],['Katalog',katalog],['Duvarlar',()=>{ git(); ciz(); pan.style.display='block'; }],['Kolon',()=>{ git(); kolonPanel(); }],['Özet',ozet]].forEach(([t,f])=>nav.append(dugme('',f,svg(t),t)));
+const fb=dugme('',foto,svg('Foto')); fb.id='fb'; fb.title='Proje alanının fotoğrafını al'; fb.setAttribute('aria-label',fb.title); document.body.append(nav,fb);
+const ciz0=ciz; ciz=function(){ ciz0(); pan.append(H('Köşe'),B('Köşe kiler ekle',()=>{ addPantry(); ciz(); },'#C69255')); };
+bar.style.display='none';
+document.head.insertAdjacentHTML('beforeend',`<style>
+body{height:calc(100vh - 60px)!important;height:calc(100dvh - 60px)!important}
+body>header,#rail,#insp{background:#141619!important}
+body>footer{display:none}
+#insp{bottom:60px!important}
+#tg-l,#tg-r{background:#C69255!important}
+#nav{position:fixed;left:0;right:0;bottom:0;height:60px;z-index:92;display:flex;background:#fff;border-top:1px solid #e5e7eb}
+#nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border:0;background:none;color:#64748B;font:600 11px sans-serif}
+#nav button:active{color:#C69255}
+#fb{position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:64;width:42px;height:42px;border-radius:50%;border:0;background:#141619;color:#C69255;display:grid;place-items:center}
+#ev,#oz,#kp,#rap+x{display:none}
+#ev,#oz{position:fixed;inset:0 0 60px;z-index:90;background:#F7F8FA;color:#141619;overflow:auto;font:14px sans-serif}
+.ic{max-width:460px;margin:auto;padding:18px}.ic h2{font-size:20px;font-weight:700;margin:18px 0 10px}.ic h3{font-weight:700;margin:20px 0 8px}
+.logo{display:flex;gap:10px;align-items:center;font-weight:800;font-size:18px}.logo>b{font-size:34px;letter-spacing:-4px}.logo i{font-style:normal;color:#141619}.logo>b{color:#C69255}.logo small{display:block;font-size:11px;font-weight:400;color:#64748B}
+.selam{background:#141619;color:#fff;border-radius:14px;padding:16px;text-align:center}.selam b{display:block;text-align:left;margin-bottom:12px}
+.ic button{border:0;cursor:pointer}.altin{background:#C69255;color:#fff;padding:11px 18px;border-radius:8px;font-weight:700}
+.kart{display:flex;gap:12px;align-items:center;width:100%;background:#fff;border-radius:12px;padding:10px;margin-bottom:10px;text-align:left;box-shadow:0 2px 8px #0001}
+.kart img{width:76px;height:57px;border-radius:8px;background:#e5e7eb;object-fit:cover}.kart div{flex:1}.kart small{display:block;color:#64748B}
+.buyuk{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin:12px 0}.sira{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #e5e7eb}
+.geri{background:none;font-weight:700}.koyu,.acikd{width:100%;padding:13px;border-radius:8px;margin-top:12px;font-weight:700}.koyu{background:#141619;color:#fff}.acikd{background:#fff;border:1px solid #cbd5e1!important}
+#kp{position:fixed;left:0;right:0;bottom:60px;max-height:38vh;overflow:auto;z-index:91;background:#fff;color:#141619;padding:8px;font:13px sans-serif;box-shadow:0 -4px 16px #0003}
+#kp label{display:inline-block;margin:3px}#kp input{display:block;width:64px;border:1px solid #cbd5e1;border-radius:6px;padding:5px}
+</style>`);
+let atla=false; try{ atla=sessionStorage.getItem('duzenle'); sessionStorage.removeItem('duzenle'); }catch{}
+if(!atla) setTimeout(anaEkran,700);
 renderKitchen();
 })();
 </script>
