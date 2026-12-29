@@ -46,7 +46,7 @@
 #multi-feedback{font-size:11px;color:#165d50;min-height:18px}
 @media(max-width:720px){#design-sidebar{width:min(80vw,320px)}.brand-title{font-size:12px}.brand-logo{width:35px;height:35px}}
 </style>
-</head>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f172a"><link rel="apple-touch-icon" href="icon-192.png"></head>
 <body>
 
   <!-- Üst Bar -->
@@ -2039,12 +2039,13 @@ const rail=el('nav',''); rail.id='rail'; row.prepend(rail); row.style.height='ca
 const status=el('footer',''); status.id='status'; row.after(status);
 // ---- Geçmiş (Geri / İleri) ----
 const SEL=['floor-type','counter-type','splash-type','handle-color','top-h'];
-const snapshot=()=>JSON.stringify({s:{cabinets:state.cabinets,openings:state.openings,wallW:state.wallW,wallH:state.wallH,floorD:state.floorD},v:SEL.map(i=>$(i).value)});
+const snapshot=()=>JSON.stringify({s:{cabinets:state.cabinets,openings:state.openings,wallW:state.wallW,wallH:state.wallH,floorD:state.floorD,duvarRenk:state.duvarRenk||{},duvarlar:state.duvarlar},v:SEL.map(i=>$(i).value)});
 let hist=[snapshot()], at=0, timer;
 const record=()=>{ clearTimeout(timer); timer=setTimeout(()=>{ const s=snapshot(); if (s!==hist[at]) { hist=hist.slice(0,at+1).concat(s).slice(-60); at=hist.length-1; } },350); };
-function load(json) { const d=JSON.parse(json); Object.assign(state,d.s,{selectedIdx:-1,selOp:null}); SEL.forEach((i,n)=>$(i).value=d.v[n]);
+function load(json) { const d=JSON.parse(json); state.duvarRenk={}; state.duvarlar=null; Object.assign(state,d.s,{selectedIdx:-1,selOp:null}); SEL.forEach((i,n)=>$(i).value=d.v[n]);
   $('wall-width').value=state.wallW; $('wall-height').value=state.wallH; $('floor-depth').value=state.floorD; renderKitchen(); updateSelectionUI(); }
-const go=n=>{ if (n<0||n>=hist.length) return; clearTimeout(timer); at=n; load(hist[at]); clearTimeout(timer); };
+window.__snap=snapshot; window.__load=load;
+ const go=n=>{ if (n<0||n>=hist.length) return; clearTimeout(timer); at=n; load(hist[at]); clearTimeout(timer); };
 // ---- Üst bar ----
 header.appendChild(el('b','text-sm text-amber-400','MutfakPlan'));
 const name=Object.assign(el('input',''),{type:'text',value:'Yeni mutfak projesi'}); name.setAttribute('aria-label','Proje adı'); header.appendChild(name); sep(header);
@@ -2063,7 +2064,7 @@ const solve=solveX; solveX=(c,w,s=4)=>solve(c,w,snapOn?s:0);
 sep(header); btn(header,'lightbulb','Dolap altı LED',()=>toggleLED()); header.append(...keep);
 const space=el('span','flex-1'); header.appendChild(space);
 const file=Object.assign(el('input','hidden'),{type:'file',accept:'.json'}); header.appendChild(file);
-const save=()=>{ const a=el('a',''); a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'})); a.download=(name.value||'mutfak')+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); };
+const save=()=>{ const a=el('a',''); a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'})); a.download=(name.value||'mutfak')+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000); const t=el('div',''); t.textContent='Proje dosyası indiriliyor: '+a.download+' (İndirilenler klasörüne bakın)'; t.style.cssText='position:fixed;left:50%;bottom:60px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 12px;border-radius:6px;z-index:90;font-size:12px'; document.body.appendChild(t); setTimeout(()=>t.remove(),4000); };
 btn(header,'save','Projeyi kaydet',save,'Ctrl+S'); btn(header,'folder-open','Proje aç',()=>file.click()); btn(header,'image-down','4K görsel dışa aktar',()=>png.click()); btn(header,'list','Ölçü listesi',()=>openCutList());
 file.onchange=async()=>{ try { load(await file.files[0].text()); record(); } catch { alert('Bu dosya bir mutfak projesi olarak okunamadı.'); } file.value=''; };
 // ---- Sol araç şeridi ----
@@ -2405,22 +2406,90 @@ function report(){
  const rows=state.cabinets.map((c,i)=>`<tr><td>${i+1}</td><td><b>${MODULE_NAMES[c.type]}</b><br>${WALL[c.wall||'back']}, başlangıçtan ${c.x} cm, yerden ${c.y} cm</td><td>${c.w} × ${c.h} × ${c.d}</td><td>${DOOR_COLORS[c.colorIdx??0].name}, ${FINISH_LABELS[c.finish??'matte']}</td><td>${parts(c).join('<br>')}</td></tr>`).join('');
  return `<h1>Mutfak imalat föyü</h1><p>${new Date().toLocaleDateString('tr-TR')}. Oda: arka duvar ${state.wallW} cm, derinlik ${state.floorD} cm, yükseklik ${state.wallH} cm. Tüm ölçüler cm (G × Y × D).</p>`+
  ['back','left','right'].map(elevation).join('')+`<h3>Dolaplar ve parçalar</h3><table><tr><th>No</th><th>Dolap</th><th>G×Y×D</th><th>Renk</th><th>Parçalar</th></tr>${rows}</table><p>Parça ölçüleri ön hesaptır (18 mm levha). Kesimden önce marangoz yerinde ölçü almalı; ray, menteşe, kenar bandı ve su/elektrik paylarını kontrol etmelidir.</p>`; }
-const CSS='#rap{position:fixed;inset:0;z-index:100;background:#fff;color:#000;overflow:auto;padding:16px;font:12px sans-serif}#rap h1{font-size:20px}#rap h3{font-size:14px;margin:12px 0 4px}#rap svg{max-height:420px}#rap table{border-collapse:collapse;width:100%}#rap td,#rap th{border:1px solid #777;padding:3px;text-align:left;vertical-align:top}@media print{body.rapor>*:not(#rap){display:none!important}body.rapor,body.rapor html{height:auto;overflow:visible}#rap{position:static;overflow:visible}#rap .no{display:none}#rap tr{break-inside:avoid}}';
+const CSS='#rap{position:fixed;inset:0;z-index:100;background:#fff;color:#000;overflow:auto;padding:16px;font:12px sans-serif}#rap .no{position:sticky;top:-16px;background:#fff;padding:10px 0;display:flex;gap:8px;flex-wrap:wrap}#rap .no button{padding:8px 14px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:600}#rap h1{font-size:20px}#rap h3{font-size:14px;margin:12px 0 4px}#rap svg{max-height:420px}#rap table{border-collapse:collapse;width:100%}#rap td,#rap th{border:1px solid #777;padding:3px;text-align:left;vertical-align:top}@media print{body.rapor>*:not(#rap){display:none!important}body.rapor,body.rapor html{height:auto;overflow:visible}#rap{position:static;overflow:visible}#rap .no{display:none}#rap tr{break-inside:avoid}}';
 document.head.insertAdjacentHTML('beforeend',`<style>${CSS}</style>`);
 function openReport(){ const o=document.createElement('div'); o.id='rap'; const body=report();
- o.innerHTML='<p class="no"><button id="rp">Yazdır / PDF kaydet</button> | <button id="rd">Dosya olarak indir</button> | <button id="rx">Kapat</button></p>'+body;
+ o.innerHTML='<p class="no"><button id="rx">← Ana ekrana dön</button><button id="rp">Yazdır / PDF kaydet</button><button id="rd">Dosya olarak indir</button></p>'+body;
  document.body.appendChild(o); document.body.classList.add('rapor');
- o.querySelector('#rp').onclick=()=>print(); o.querySelector('#rx').onclick=()=>{o.remove();document.body.classList.remove('rapor');};
+ o.querySelector('#rp').onclick=()=>print(); const kapat=()=>{o.remove();document.body.classList.remove('rapor');removeEventListener('keydown',esc);}, esc=e=>{if(e.key==='Escape')kapat();}; o.querySelector('#rx').onclick=kapat; addEventListener('keydown',esc);
  o.querySelector('#rd').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([`<!doctype html><meta charset="utf-8"><style>${CSS}</style><div id="rap">${body}</div>`],{type:'text/html'})); a.download='marangoz-foyu.html'; a.click(); }; }
-const bar=document.createElement('div'); bar.style.cssText='position:fixed;right:12px;bottom:12px;z-index:60;display:flex;gap:6px';
+const bar=document.createElement('div'); bar.style.cssText='position:fixed;right:8px;bottom:84px;z-index:50;display:flex;gap:6px';
 [['Köşe 1 kiler ekle',addPantry],['Marangoz çıktısı',openReport]].forEach(([t,f])=>{ const b=document.createElement('button'); b.textContent=t; b.className='px-3 py-2 rounded-md text-xs font-semibold bg-blue-600 text-white shadow'; b.onclick=f; bar.appendChild(b); });
 document.body.appendChild(bar);
-// ---- Otomatik kayıt ----
-const pick=()=>JSON.stringify({cabinets:state.cabinets,openings:state.openings,wallW:state.wallW,wallH:state.wallH,floorD:state.floorD});
-let saved=null; try{ saved=localStorage.getItem(KEY); }catch{}
-if(saved){ try{ Object.assign(state,JSON.parse(saved),{selectedIdx:-1}); $('wall-width').value=state.wallW; $('wall-height').value=state.wallH; $('floor-depth').value=state.floorD; renderKitchen(); updateSelectionUI(); }catch{} }
-else addPantry();
-setInterval(()=>{ try{ localStorage.setItem(KEY,pick()); }catch{} },1500);
+// ---- Duvar düzeni, duvar renkleri, sınırsız proje ----
+const AD={back:'Arka duvar',left:'Sol duvar',right:'Sağ duvar'};
+const DUZEN=[['Tek duvar',['back']],['2 duvar (sol L)',['back','left']],['2 duvar (sağ L)',['back','right']],['3 duvar (U)',['back','left','right']]];
+const acik=()=>state.duvarlar||['back','left','right'];
+const prevR=renderKitchen; renderKitchen=function(){
+ const used=[...state.cabinets,...state.openings].map(o=>o.wall||'back'); state.duvarlar=['back','left','right'].filter(w=>acik().includes(w)||used.includes(w));
+ prevR(); const base=getWallMat();
+ [...roomGroup.children].forEach(m=>{ const w=m.userData.wall; if(!w) return; if(!acik().includes(w)) return void roomGroup.remove(m);
+  const h=state.duvarRenk?.[w]; if(!h) return; m.traverse(n=>{ if(n.material===base){ n.material=base.clone(); n.material.color.set(h).convertSRGBToLinear(); } }); }); };
+function duzenSec(list){ const out=o=>!list.includes(o.wall||'back')||(o.type==='corner_pantry'&&!list.includes('left'));
+ const n=state.cabinets.filter(out).length+state.openings.filter(out).length;
+ if(n&&!confirm('Kapatılan duvardaki '+n+' öğe silinecek. Devam edilsin mi?')) return;
+ state.cabinets=state.cabinets.filter(c=>!out(c)); state.openings=state.openings.filter(o=>!out(o)); state.duvarlar=[...list]; yenile(); }
+function duvarSil(w){ const n=state.cabinets.filter(c=>(c.wall||'back')===w).length;
+ if(!n) return alert(AD[w]+' üzerinde dolap yok.'); if(!confirm(AD[w]+': '+n+' dolap silinsin mi?')) return;
+ state.cabinets=state.cabinets.filter(c=>(c.wall||'back')!==w); yenile(); }
+function yenile(){ state.selectedIdx=-1; renderKitchen(); updateSelectionUI(); ciz(); }
+const KEYP='mutfakProjeler', adInput=()=>document.querySelector('[aria-label="Proje adı"]');
+let db=null, kilit=false, uyarildi=false;
+try{ db=JSON.parse(localStorage.getItem(KEYP)); }catch{}
+const yaz=()=>{ try{ localStorage.setItem(KEYP,JSON.stringify(db)); return true; }catch{ if(!uyarildi){ uyarildi=true; alert('Kayıt yapılamıyor: tarayıcı depolaması dolu veya kapalı. Projeyi dosya olarak kaydedin.'); } return false; } };
+const sakla=()=>{ if(kilit) return; const p=db.list[db.active]; p.ad=adInput()?.value||p.ad; p.data=__snap(); p.t=Date.now(); yaz(); };
+if(db?.list?.[db.active]){ try{ __load(db.list[db.active].data); adInput().value=db.list[db.active].ad; }catch{ kilit=true; alert('Kayıtlı proje açılamadı; üzerine yazılmadı.'); } }
+else { let old=null; try{ old=JSON.parse(localStorage.getItem('kolayMutfakProje')); }catch{}
+ if(old){ const d=JSON.parse(__snap()); Object.assign(d.s,old); __load(JSON.stringify(d)); if(old.ad) adInput().value=old.ad; } else addPantry();
+ db={active:'p'+Date.now(),list:{}}; db.list[db.active]={ad:adInput()?.value||'Mutfak 1'}; sakla(); }
+setInterval(sakla,1500); addEventListener('pagehide',sakla);
+function gec(id){ sakla(); db.active=id; if(yaz()){ kilit=true; location.reload(); } }
+function yeni(kopya){ const ad=prompt('Projenin adı:',kopya?adInput().value+' (kopya)':'Yeni mutfak'); if(!ad) return; sakla();
+ const d=JSON.parse(__snap()); if(!kopya) Object.assign(d.s,{cabinets:[],openings:[],wallW:360,floorD:320,wallH:260,duvarRenk:{},duvarlar:['back','left','right']});
+ const id='p'+Date.now(); db.list[id]={ad,data:JSON.stringify(d),t:Date.now()}; gec(id); }
+const pan=document.createElement('div'); pan.style.cssText='position:fixed;inset:0;z-index:95;background:#fff;color:#0f172a;overflow:auto;padding:12px;font:14px sans-serif;display:none';
+document.body.appendChild(pan);
+const B=(t,f,c='#2563eb')=>{ const b=document.createElement('button'); b.textContent=t; b.style.cssText=`padding:10px 12px;margin:3px;border:0;border-radius:8px;background:${c};color:#fff;font-weight:600`; b.onclick=f; return b; };
+const H=t=>{ const h=document.createElement('h3'); h.textContent=t; h.style.cssText='font-weight:700;margin:14px 0 4px'; return h; };
+const satir=(...x)=>{ const d=document.createElement('div'); d.append(...x); return d; };
+function ciz(){ pan.replaceChildren(B('← Ana ekrana dön',()=>pan.style.display='none','#0f172a'),H('Duvar düzeni'),
+ satir(...DUZEN.map(([t,l])=>B(t,()=>duzenSec(l),String(l)===String(acik())?'#16a34a':'#64748b'))),H('Duvarlar'));
+ acik().forEach(w=>{ const i=document.createElement('input'); i.type='color'; i.value=state.duvarRenk?.[w]||'#ece9e2'; i.setAttribute('aria-label',AD[w]+' rengi'); i.style.cssText='width:56px;height:36px;vertical-align:middle';
+  i.onchange=()=>{ state.duvarRenk={...state.duvarRenk,[w]:i.value}; renderKitchen(); };
+  pan.append(satir(AD[w]+' rengi: ',i,B('Dolaplarını sil',()=>duvarSil(w),'#dc2626'))); });
+ pan.append(H('Projelerim'),satir(B('+ Yeni proje',()=>yeni(false)),B('Bu projeyi kopyala',()=>yeni(true))));
+ Object.entries(db.list).sort((a,b)=>b[1].t-a[1].t).forEach(([id,p])=>{ const s=document.createElement('span'); s.textContent=(id===db.active?'● ':'')+p.ad+' ('+new Date(p.t).toLocaleDateString('tr-TR')+') ';
+  const row=satir(s); if(id!==db.active) row.append(B('Aç',()=>gec(id)),B('Sil',()=>{ if(confirm('"'+p.ad+'" projesi kalıcı olarak silinsin mi?')){ delete db.list[id]; yaz(); ciz(); } },'#dc2626')); pan.append(row); }); }
+bar.style.flexWrap='wrap'; bar.style.justifyContent='flex-end'; bar.style.left='8px'; bar.style.pointerEvents='none';
+bar.appendChild(Object.assign(B('Projeler ve duvarlar',()=>{ sakla(); ciz(); pan.style.display='block'; },'#16a34a'),{className:'text-xs'}));
+[...bar.children].forEach(b=>b.style.pointerEvents='auto');
+renderKitchen();
+})();
+</script>
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<style>
+#tg-l,#tg-r{position:fixed;top:54px;z-index:65;padding:10px 12px;border-radius:8px;border:0;background:#f59e0b;color:#0f172a;font:600 12px sans-serif}
+#tg-l{left:8px}#tg-r{right:8px}
+#insp-x{display:block;flex-shrink:0;margin:8px;padding:12px;border:0;border-radius:8px;background:#dc2626;color:#fff;font:700 14px sans-serif}
+body.sol-kapali #rail{display:none!important}
+body.sag-kapali #insp{display:none!important}
+@media(max-width:1024px),(pointer:coarse){
+ body>header{overflow-x:auto;justify-content:flex-start}body>header>*{flex-shrink:0}
+ #rail{overflow-y:auto;padding-top:50px;padding-bottom:60px}
+ #insp{position:fixed!important;right:0;top:96px;bottom:26px;width:min(300px,85vw)!important;z-index:55;box-shadow:-4px 0 16px rgba(0,0,0,.3)}
+ main>div.absolute{display:none}
+}
+</style>
+<script>
+(()=>{
+ const b=document.body, dar=innerWidth<=1024||matchMedia('(pointer:coarse)').matches, fit=()=>{ window.dispatchEvent(new Event('resize')); setTimeout(()=>{ try{ const r=document.getElementById('canvas-container').getBoundingClientRect(); camera.zoom=Math.max(.5,Math.min(1,r.width/r.height/1.1)); camera.updateProjectionMatrix(); }catch{} },100); };
+ if(dar) b.classList.add('sol-kapali','sag-kapali');
+ [['tg-l','sol-kapali','Araçlar'],['tg-r','sag-kapali','Ayarlar']].forEach(([id,cls,ad])=>{ const t=document.createElement('button'); t.id=id;
+  const yaz=()=>t.textContent=(b.classList.contains(cls)?'☰ ':'✕ ')+ad;
+  t.onclick=()=>{ b.classList.toggle(cls); yaz(); fit(); }; yaz(); b.appendChild(t); });
+ const insp=document.getElementById('insp'), x=document.createElement('button'); x.id='insp-x'; x.textContent='✕ Paneli kapat'; x.onclick=()=>document.getElementById('tg-r').click(); insp.prepend(x);
+ document.getElementById('rail').addEventListener('click',e=>{ if(!dar||!e.target.closest('button')) return; if(b.classList.contains('sag-kapali')) document.getElementById('tg-r').click(); document.getElementById('tg-l').click(); });
+ addEventListener('orientationchange',()=>setTimeout(fit,300)); setTimeout(fit,500);
 })();
 </script>
 </body>
