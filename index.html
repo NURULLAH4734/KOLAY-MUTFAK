@@ -46,7 +46,7 @@
 #multi-feedback{font-size:11px;color:#165d50;min-height:18px}
 @media(max-width:720px){#design-sidebar{width:min(80vw,320px)}.brand-title{font-size:12px}.brand-logo{width:35px;height:35px}}
 </style>
-</head>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f172a"><link rel="apple-touch-icon" href="icon-192.png"></head>
 <body>
 
   <!-- Üst Bar -->
@@ -2063,7 +2063,7 @@ const solve=solveX; solveX=(c,w,s=4)=>solve(c,w,snapOn?s:0);
 sep(header); btn(header,'lightbulb','Dolap altı LED',()=>toggleLED()); header.append(...keep);
 const space=el('span','flex-1'); header.appendChild(space);
 const file=Object.assign(el('input','hidden'),{type:'file',accept:'.json'}); header.appendChild(file);
-const save=()=>{ const a=el('a',''); a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'})); a.download=(name.value||'mutfak')+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); };
+const save=()=>{ const a=el('a',''); a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'})); a.download=(name.value||'mutfak')+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000); const t=el('div',''); t.textContent='Proje dosyası indiriliyor: '+a.download+' (İndirilenler klasörüne bakın)'; t.style.cssText='position:fixed;left:50%;bottom:60px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 12px;border-radius:6px;z-index:90;font-size:12px'; document.body.appendChild(t); setTimeout(()=>t.remove(),4000); };
 btn(header,'save','Projeyi kaydet',save,'Ctrl+S'); btn(header,'folder-open','Proje aç',()=>file.click()); btn(header,'image-down','4K görsel dışa aktar',()=>png.click()); btn(header,'list','Ölçü listesi',()=>openCutList());
 file.onchange=async()=>{ try { load(await file.files[0].text()); record(); } catch { alert('Bu dosya bir mutfak projesi olarak okunamadı.'); } file.value=''; };
 // ---- Sol araç şeridi ----
@@ -2405,23 +2405,26 @@ function report(){
  const rows=state.cabinets.map((c,i)=>`<tr><td>${i+1}</td><td><b>${MODULE_NAMES[c.type]}</b><br>${WALL[c.wall||'back']}, başlangıçtan ${c.x} cm, yerden ${c.y} cm</td><td>${c.w} × ${c.h} × ${c.d}</td><td>${DOOR_COLORS[c.colorIdx??0].name}, ${FINISH_LABELS[c.finish??'matte']}</td><td>${parts(c).join('<br>')}</td></tr>`).join('');
  return `<h1>Mutfak imalat föyü</h1><p>${new Date().toLocaleDateString('tr-TR')}. Oda: arka duvar ${state.wallW} cm, derinlik ${state.floorD} cm, yükseklik ${state.wallH} cm. Tüm ölçüler cm (G × Y × D).</p>`+
  ['back','left','right'].map(elevation).join('')+`<h3>Dolaplar ve parçalar</h3><table><tr><th>No</th><th>Dolap</th><th>G×Y×D</th><th>Renk</th><th>Parçalar</th></tr>${rows}</table><p>Parça ölçüleri ön hesaptır (18 mm levha). Kesimden önce marangoz yerinde ölçü almalı; ray, menteşe, kenar bandı ve su/elektrik paylarını kontrol etmelidir.</p>`; }
-const CSS='#rap{position:fixed;inset:0;z-index:100;background:#fff;color:#000;overflow:auto;padding:16px;font:12px sans-serif}#rap h1{font-size:20px}#rap h3{font-size:14px;margin:12px 0 4px}#rap svg{max-height:420px}#rap table{border-collapse:collapse;width:100%}#rap td,#rap th{border:1px solid #777;padding:3px;text-align:left;vertical-align:top}@media print{body.rapor>*:not(#rap){display:none!important}body.rapor,body.rapor html{height:auto;overflow:visible}#rap{position:static;overflow:visible}#rap .no{display:none}#rap tr{break-inside:avoid}}';
+const CSS='#rap{position:fixed;inset:0;z-index:100;background:#fff;color:#000;overflow:auto;padding:16px;font:12px sans-serif}#rap .no{position:sticky;top:-16px;background:#fff;padding:10px 0;display:flex;gap:8px;flex-wrap:wrap}#rap .no button{padding:8px 14px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:600}#rap h1{font-size:20px}#rap h3{font-size:14px;margin:12px 0 4px}#rap svg{max-height:420px}#rap table{border-collapse:collapse;width:100%}#rap td,#rap th{border:1px solid #777;padding:3px;text-align:left;vertical-align:top}@media print{body.rapor>*:not(#rap){display:none!important}body.rapor,body.rapor html{height:auto;overflow:visible}#rap{position:static;overflow:visible}#rap .no{display:none}#rap tr{break-inside:avoid}}';
 document.head.insertAdjacentHTML('beforeend',`<style>${CSS}</style>`);
 function openReport(){ const o=document.createElement('div'); o.id='rap'; const body=report();
- o.innerHTML='<p class="no"><button id="rp">Yazdır / PDF kaydet</button> | <button id="rd">Dosya olarak indir</button> | <button id="rx">Kapat</button></p>'+body;
+ o.innerHTML='<p class="no"><button id="rx">← Ana ekrana dön</button><button id="rp">Yazdır / PDF kaydet</button><button id="rd">Dosya olarak indir</button></p>'+body;
  document.body.appendChild(o); document.body.classList.add('rapor');
- o.querySelector('#rp').onclick=()=>print(); o.querySelector('#rx').onclick=()=>{o.remove();document.body.classList.remove('rapor');};
+ o.querySelector('#rp').onclick=()=>print(); const kapat=()=>{o.remove();document.body.classList.remove('rapor');removeEventListener('keydown',esc);}, esc=e=>{if(e.key==='Escape')kapat();}; o.querySelector('#rx').onclick=kapat; addEventListener('keydown',esc);
  o.querySelector('#rd').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([`<!doctype html><meta charset="utf-8"><style>${CSS}</style><div id="rap">${body}</div>`],{type:'text/html'})); a.download='marangoz-foyu.html'; a.click(); }; }
 const bar=document.createElement('div'); bar.style.cssText='position:fixed;right:12px;bottom:12px;z-index:60;display:flex;gap:6px';
 [['Köşe 1 kiler ekle',addPantry],['Marangoz çıktısı',openReport]].forEach(([t,f])=>{ const b=document.createElement('button'); b.textContent=t; b.className='px-3 py-2 rounded-md text-xs font-semibold bg-blue-600 text-white shadow'; b.onclick=f; bar.appendChild(b); });
 document.body.appendChild(bar);
 // ---- Otomatik kayıt ----
-const pick=()=>JSON.stringify({cabinets:state.cabinets,openings:state.openings,wallW:state.wallW,wallH:state.wallH,floorD:state.floorD});
+const ad=()=>document.querySelector('[aria-label="Proje adı"]');
+const pick=()=>JSON.stringify({cabinets:state.cabinets,openings:state.openings,wallW:state.wallW,wallH:state.wallH,floorD:state.floorD,ad:ad()?.value});
 let saved=null; try{ saved=localStorage.getItem(KEY); }catch{}
-if(saved){ try{ Object.assign(state,JSON.parse(saved),{selectedIdx:-1}); $('wall-width').value=state.wallW; $('wall-height').value=state.wallH; $('floor-depth').value=state.floorD; renderKitchen(); updateSelectionUI(); }catch{} }
+if(saved){ try{ Object.assign(state,JSON.parse(saved),{selectedIdx:-1}); $('wall-width').value=state.wallW; $('wall-height').value=state.wallH; $('floor-depth').value=state.floorD; renderKitchen(); updateSelectionUI(); if(state.ad&&ad()) ad().value=state.ad; }catch{} }
 else addPantry();
-setInterval(()=>{ try{ localStorage.setItem(KEY,pick()); }catch{} },1500);
+const sakla=()=>{ try{ localStorage.setItem(KEY,pick()); }catch{} };
+setInterval(sakla,1500); addEventListener('pagehide',sakla);
 })();
 </script>
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
